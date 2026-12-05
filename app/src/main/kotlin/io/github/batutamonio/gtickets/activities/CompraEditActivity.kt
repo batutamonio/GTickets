@@ -7,14 +7,17 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import io.github.batutamonio.gtickets.R
 import io.github.batutamonio.gtickets.adapters.SugerenciasAdapter
 import io.github.batutamonio.gtickets.databinding.ActivityCompraEditBinding
+import io.github.batutamonio.gtickets.databinding.DialogLeyendoBinding
 import io.github.batutamonio.gtickets.databinding.ItemAdjuntoBinding
 import io.github.batutamonio.gtickets.extensions.botonPildora
 import io.github.batutamonio.gtickets.extensions.config
 import io.github.batutamonio.gtickets.extensions.pildoras
+import io.github.batutamonio.gtickets.extensions.verdeClaro
 import io.github.batutamonio.gtickets.helpers.AdjuntoException
 import io.github.batutamonio.gtickets.helpers.Archivos
 import io.github.batutamonio.gtickets.helpers.EXTRA_COMPRA
@@ -22,6 +25,10 @@ import io.github.batutamonio.gtickets.helpers.Formato
 import io.github.batutamonio.gtickets.helpers.GARANTIA_MAXIMA
 import io.github.batutamonio.gtickets.helpers.GARANTIA_POR_DEFECTO
 import io.github.batutamonio.gtickets.helpers.Garantia
+import io.github.batutamonio.gtickets.helpers.Interprete
+import io.github.batutamonio.gtickets.helpers.LecturaException
+import io.github.batutamonio.gtickets.helpers.Leido
+import io.github.batutamonio.gtickets.helpers.Lector
 import io.github.batutamonio.gtickets.helpers.Repositorio
 import io.github.batutamonio.gtickets.models.Adjunto
 import io.github.batutamonio.gtickets.models.Compra
@@ -30,6 +37,9 @@ import io.github.batutamonio.gtickets.models.ahora
 import io.github.batutamonio.gtickets.models.nuevoUuid
 import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.applyColorFilter
+import org.fossify.commons.extensions.getAlertDialogBuilder
+import org.fossify.commons.extensions.getProperPrimaryColor
+import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperTextColor
@@ -49,6 +59,8 @@ import java.time.format.DateTimeFormatter
  * Nueva compra o editar una. Los adjuntos se añaden aquí mismo: con la cámara, eligiendo
  * archivos o compartiendo PDF e imágenes desde otra app (varios a la vez van a la misma compra).
  * Los archivos nuevos se copian enseguida y, si se sale sin guardar, se borran.
+ * Al añadir una foto o un PDF se lee el ticket y se rellenan solo los campos vacíos
+ * (tienda, fecha e importe), marcados con «Leído del ticket, revisa» hasta que se tocan.
  */
 class CompraEditActivity : SimpleActivity() {
     private val binding by viewBinding(ActivityCompraEditBinding::inflate)
@@ -60,6 +72,14 @@ class CompraEditActivity : SimpleActivity() {
     private var fecha: LocalDate = LocalDate.now()
     private var garantia = GARANTIA_POR_DEFECTO
     private var garantiaOtra = false
+    /** La fecha la ha puesto alguien (o la compra ya existía): el lector no la cambia. */
+    private var fechaPuesta = false
+
+    /** Campos rellenados por el lector y aún sin tocar. */
+    private val leidos = HashSet<Int>()
+    /** Mientras el lector escribe en los campos, para no quitar su propia marca. */
+    private var rellenando = false
+    private var dialogoLeyendo: AlertDialog? = null
 
     /** Adjuntos que tendrá la compra al guardar (los que ya tenía y los nuevos). */
     private val adjuntos = ArrayList<Adjunto>()
@@ -97,6 +117,8 @@ class CompraEditActivity : SimpleActivity() {
             hideKeyboard()
             elegirFecha(fecha, R.string.fecha) {
                 fecha = it
+                fechaPuesta = true
+                leidos.remove(R.id.edit_fecha)
                 pintarFecha()
                 pintarGarantia()
             }
@@ -111,6 +133,8 @@ class CompraEditActivity : SimpleActivity() {
                 }
             }
         })
+        quitarMarcaAlEscribir(binding.editTienda)
+        quitarMarcaAlEscribir(binding.editImporte)
         binding.editHacerFoto.setOnClickListener { lanzarFoto() }
         binding.editAnadirArchivo.setOnClickListener {
             try {
@@ -134,9 +158,17 @@ class CompraEditActivity : SimpleActivity() {
             binding.editMarcaCampo, binding.editModeloCampo, binding.editSerieCampo, binding.editGarantiaMesesCampo,
             binding.editNotasCampo).forEach { it.pintarColores() }
         if (cargada) {
+            pintarFecha()
+            pintarLeidos()
             pintarGarantia()
             pintarAdjuntos()
         }
+    }
+
+    override fun onDestroy() {
+        dialogoLeyendo?.dismiss()
+        dialogoLeyendo = null
+        super.onDestroy()
     }
 
     override fun onBackPressedCompat(): Boolean {
@@ -180,6 +212,7 @@ class CompraEditActivity : SimpleActivity() {
             binding.editSerie.setText(c.numSerie)
             binding.editNotas.setText(c.notas)
             fecha = c.dia
+            fechaPuesta = true
             garantia = c.garantiaMeses
             garantiaOtra = garantia !in OPCIONES_GARANTIA
             if (garantiaOtra) binding.editGarantiaMeses.setText(garantia.toString())
@@ -225,7 +258,28 @@ class CompraEditActivity : SimpleActivity() {
 
     private fun pintarFecha() {
         binding.editFecha.setText(Formato.fecha(fecha))
-        binding.editFechaCampo.nota(if (fecha.isAfter(LocalDate.now())) getString(R.string.fecha_futura) else null)
+        when {
+            fecha.isAfter(LocalDate.now()) -> binding.editFechaCampo.nota(getString(R.string.fecha_futura))
+            R.id.edit_fecha in leidos -> binding.editFechaCampo.nota(getString(R.string.leido_revisa), verdeClaro)
+            else -> binding.editFechaCampo.nota(null)
+        }
+    }
+
+    /** Marca «Leído del ticket, revisa» en la tienda y el importe (la fecha va en pintarFecha). */
+    private fun pintarLeidos() {
+        if (R.id.edit_tienda in leidos) binding.editTiendaCampo.nota(getString(R.string.leido_revisa), verdeClaro)
+        if (R.id.edit_importe in leidos) binding.editImporteCampo.nota(getString(R.string.leido_revisa), verdeClaro)
+    }
+
+    /** Al escribir en un campo rellenado por el lector, su marca desaparece. */
+    private fun quitarMarcaAlEscribir(campo: android.widget.EditText) {
+        campo.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (!rellenando && leidos.remove(campo.id)) (campo.parent as? io.github.batutamonio.gtickets.views.Campo)?.nota(null)
+            }
+        })
     }
 
     private fun pintarGarantia() {
@@ -327,7 +381,10 @@ class CompraEditActivity : SimpleActivity() {
                     adjuntos.addAll(aceptados)
                     nuevos.addAll(aceptados.map { it.uuid })
                     pintarAdjuntos()
-                    if (compartido) {
+                    if (hayQueLeer()) {
+                        // Solo el primero: varios archivos suelen ser el ticket y sus anexos
+                        leerTicket(aceptados.first())
+                    } else if (compartido) {
                         toast(resources.getQuantityString(R.plurals.archivos_recibidos, aceptados.size, aceptados.size))
                     } else {
                         toast(resources.getQuantityString(R.plurals.archivos_anadidos, aceptados.size, aceptados.size))
@@ -364,6 +421,75 @@ class CompraEditActivity : SimpleActivity() {
             revisarRepetidos(resto, aceptados, alTerminar)
         }) {
             revisarRepetidos(resto, aceptados + a, alTerminar)
+        }
+    }
+
+    // ---------- Lector de tickets ----------
+
+    /** Hay algo que el lector puede rellenar: la tienda, el importe o la fecha sin poner. */
+    private fun hayQueLeer() = binding.editTienda.value.isEmpty() || binding.editImporte.value.isEmpty() || !fechaPuesta
+
+    private fun leerTicket(a: Adjunto) {
+        val vista = DialogLeyendoBinding.inflate(layoutInflater)
+        vista.leyendoTexto.text = getString(if (a.esPdf) R.string.leyendo_pdf else R.string.leyendo_foto)
+        vista.leyendoProgreso.setIndicatorColor(getProperPrimaryColor())
+        vista.leyendoProgreso.trackColor = getProperTextColor().adjustAlpha(0.15f)
+        dialogoLeyendo?.dismiss()
+        getAlertDialogBuilder()
+            .setCancelable(false)
+            .apply { setupDialogStuff(vista.root, this, cancelOnTouchOutside = false) { dialogoLeyendo = it } }
+        val tiendas = datos.tiendas().map { it.first }
+        val hoy = LocalDate.now()
+        ensureBackgroundThread {
+            val resultado: Any = try {
+                Interprete.extraer(Lector.texto(this, a), tiendas, hoy)
+            } catch (e: LecturaException) {
+                e.mensaje
+            } catch (e: Throwable) {
+                R.string.no_leido
+            }
+            runOnUiThread {
+                dialogoLeyendo?.dismiss()
+                dialogoLeyendo = null
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                when (resultado) {
+                    is Leido -> rellenar(resultado)
+                    is Int -> toast(resultado, Toast.LENGTH_LONG)
+                }
+            }
+        }
+    }
+
+    /** Rellena solo los campos vacíos con lo leído y dice qué se ha rellenado. */
+    private fun rellenar(l: Leido) {
+        val hechos = ArrayList<String>()
+        rellenando = true
+        if (l.tienda != null && binding.editTienda.value.isEmpty()) {
+            binding.editTienda.setText(l.tienda)
+            binding.editTienda.dismissDropDown()
+            leidos.add(R.id.edit_tienda)
+            hechos.add(getString(R.string.leido_tienda))
+        }
+        if (l.fecha != null && !fechaPuesta) {
+            fecha = l.fecha
+            fechaPuesta = true
+            leidos.add(R.id.edit_fecha)
+            hechos.add(getString(R.string.leido_fecha))
+        }
+        if (l.importe != null && binding.editImporte.value.isEmpty()) {
+            binding.editImporte.setText(Formato.importeEditable(l.importe))
+            leidos.add(R.id.edit_importe)
+            hechos.add(getString(R.string.leido_importe))
+        }
+        rellenando = false
+        pintarFecha()
+        pintarGarantia()
+        pintarLeidos()
+        if (hechos.isEmpty()) {
+            toast(R.string.no_leido, Toast.LENGTH_LONG)
+        } else {
+            val lista = if (hechos.size == 1) hechos[0] else hechos.dropLast(1).joinToString(", ") + " " + getString(R.string.leido_y) + " " + hechos.last()
+            toast(getString(R.string.leido_campos, lista), Toast.LENGTH_LONG)
         }
     }
 

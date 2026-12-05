@@ -21,6 +21,10 @@ android {
         versionName = project.property("VERSION_NAME").toString()
         versionCode = project.property("VERSION_CODE").toString().toInt()
         vectorDrawables.useSupportLibrary = true
+        // El lector de tickets (Tesseract) trae código nativo: solo para móviles ARM, que son casi todos
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
         }
@@ -90,6 +94,8 @@ android {
 dependencies {
     implementation(libs.fossify.commons)
     implementation(libs.androidx.constraintlayout)
+    implementation(libs.tesseract)
+    implementation(libs.pdfbox)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.bundles.room)

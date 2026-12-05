@@ -9,6 +9,9 @@ androidx-constraintlayout = "2.2.2"
 room = "2.8.5"
 #Fossify
 commons = "7.1.3"
+#Lector de tickets: OCR (Tesseract) y texto de los PDF
+tesseract = "4.9.0"
+pdfbox = "2.0.27.0"
 #Gradle
 gradlePlugins-agp = "9.5.1"
 #build
@@ -26,6 +29,9 @@ androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 #Fossify
 fossify-commons = { module = "org.fossify:commons", version.ref = "commons" }
+#Lector de tickets
+tesseract = { module = "cz.adaptech.tesseract4android:tesseract4android-openmp", version.ref = "tesseract" }
+pdfbox = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfbox" }
 #Helpers
 desugar_jdk_libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar_jdk_libs" }
 [bundles]

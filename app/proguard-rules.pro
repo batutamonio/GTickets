@@ -6,3 +6,12 @@
 -assumenosideeffects class org.fossify.commons.extensions.ActivityKt {
     void showModdedAppWarning(org.fossify.commons.activities.BaseSimpleActivity);
 }
+
+# Tesseract (lectura de fotos): el código nativo llama a estas clases por su nombre
+-keep class com.googlecode.tesseract.android.** { *; }
+-keep class com.googlecode.leptonica.android.** { *; }
+
+# PdfBox (texto de los PDF): carga recursos y clases por su nombre; el decodificador JPEG 2000 es opcional
+-keep class com.tom_roush.** { *; }
+-dontwarn com.gemalto.jp2.**
+-dontwarn com.tom_roush.**

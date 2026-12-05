@@ -121,6 +121,22 @@
         <item quantity="other">%d archivos añadidos</item>
     </plurals>
 
+    <!-- Lector de tickets -->
+    <string name="leyendo_ticket">Leyendo el ticket…</string>
+    <string name="leyendo_pdf">Leyendo el texto del PDF. Solo se rellenan los campos vacíos.</string>
+    <string name="leyendo_foto">Reconociendo el texto de la foto. Solo se rellenan los campos vacíos.</string>
+    <string name="leido_revisa">Leído del ticket, revisa</string>
+    <string name="leido_campos">Leído: %s. Revísalo antes de guardar</string>
+    <string name="leido_tienda">tienda</string>
+    <string name="leido_fecha">fecha</string>
+    <string name="leido_importe">importe</string>
+    <string name="leido_y">y</string>
+    <string name="no_leido">No se ha podido leer el ticket. Rellena los campos a mano</string>
+    <string name="pdf_con_contrasena">El PDF tiene contraseña. Rellena los campos a mano</string>
+    <string name="pdf_danado">El PDF está dañado. Rellena los campos a mano</string>
+    <string name="error_no_imagen">No se ha podido abrir la imagen. Rellena los campos a mano</string>
+    <string name="ocr_no_disponible">No se ha podido preparar el lector de tickets</string>
+
     <!-- Ajustes -->
     <string name="almacenamiento">Almacenamiento</string>
     <string name="espacio_usado">Espacio usado</string>
