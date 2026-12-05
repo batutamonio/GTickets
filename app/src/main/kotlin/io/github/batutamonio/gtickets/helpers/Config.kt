@@ -1,0 +1,24 @@
+package io.github.batutamonio.gtickets.helpers
+
+import android.content.Context
+import org.fossify.commons.helpers.BaseConfig
+
+class Config(context: Context) : BaseConfig(context) {
+    companion object {
+        fun newInstance(context: Context) = Config(context)
+    }
+
+    var ultimaPestana: Int
+        get() = prefs.getInt(ULTIMA_PESTANA, TAB_COMPRAS)
+        set(valor) = prefs.edit().putInt(ULTIMA_PESTANA, valor).apply()
+
+    /**
+     * La primera vez: tema oscuro y verde de la librería, no los colores de Material You.
+     * Después se respeta lo que el usuario elija en Personalizar colores.
+     */
+    fun aplicarTemaInicial() {
+        if (prefs.getBoolean(TEMA_INICIAL, false)) return
+        isSystemThemeEnabled = false
+        prefs.edit().putBoolean(TEMA_INICIAL, true).apply()
+    }
+}

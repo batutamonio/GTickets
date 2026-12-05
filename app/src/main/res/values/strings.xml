@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GTickets</string>
+    <string name="app_launcher_name">GTickets</string>
+
+    <!-- Pantalla principal -->
+    <string-array name="pestanas">
+        <item>Compras</item>
+        <item>Garantías</item>
+        <item>Tiendas</item>
+    </string-array>
+    <string name="buscar_compras">Buscar compras</string>
+    <string name="anadir_compra">Añadir compra</string>
+    <string name="sin_compras">Aún no hay compras guardadas</string>
+    <string name="anadir_primera_compra">Añadir la primera compra</string>
+    <string name="sin_compras_tienda">No hay compras de esta tienda</string>
+    <string name="sin_garantias">Ninguna compra tiene garantía</string>
+    <string name="sin_tiendas">Aún no hay tiendas</string>
+    <string name="nada_encontrado">Nada coincide con «%s»</string>
+    <string name="en_garantia">En garantía</string>
+    <string name="vencidas">Vencidas</string>
+    <string name="vencio_el">Venció el %s</string>
+    <string name="ultima_el">última el %s</string>
+    <string name="tiene_adjuntos">Tiene adjuntos</string>
+    <string name="deshacer">Deshacer</string>
+    <plurals name="n_compras">
+        <item quantity="one">%d compra</item>
+        <item quantity="other">%d compras</item>
+    </plurals>
+    <plurals name="compras_borradas">
+        <item quantity="one">Compra borrada</item>
+        <item quantity="other">%d compras borradas</item>
+    </plurals>
+
+    <!-- Garantía -->
+    <string name="garantia">Garantía</string>
+    <string name="sin_garantia">Sin garantía</string>
+    <string name="garantia_hasta">Garantía hasta %s</string>
+    <string name="garantia_vencida">Garantía vencida</string>
+    <string name="vence_hoy">Vence hoy</string>
+    <string name="otra">Otra</string>
+    <string name="meses_0_120">Meses (0 a 120)</string>
+    <plurals name="quedan_meses">
+        <item quantity="one">Queda %d mes</item>
+        <item quantity="other">Quedan %d meses</item>
+    </plurals>
+    <plurals name="quedan_dias">
+        <item quantity="one">Queda %d día</item>
+        <item quantity="other">Quedan %d días</item>
+    </plurals>
+    <plurals name="meses_desde_compra">
+        <item quantity="one">%d mes desde la compra</item>
+        <item quantity="other">%d meses desde la compra</item>
+    </plurals>
+    <plurals name="n_anos">
+        <item quantity="one">%d año</item>
+        <item quantity="other">%d años</item>
+    </plurals>
+
+    <!-- Ficha -->
+    <string name="articulo">Artículo</string>
+    <string name="tienda">Tienda</string>
+    <string name="fecha">Fecha</string>
+    <string name="importe">Importe</string>
+    <string name="importe_euros">Importe (€)</string>
+    <string name="marca">Marca</string>
+    <string name="modelo">Modelo</string>
+    <string name="num_serie">Nº de serie</string>
+    <string name="notas">Notas</string>
+    <string name="adjuntos">Adjuntos</string>
+    <string name="sin_adjuntos">Sin adjuntos</string>
+    <string name="pdf">PDF</string>
+    <string name="foto">Foto</string>
+    <string name="documento">Documento</string>
+    <string name="nombre_foto">Ticket %s</string>
+    <string name="editar">Editar</string>
+    <string name="borrar">Borrar</string>
+    <string name="borrar_compra_mensaje">¿Borrar «%s»? Sus adjuntos se eliminan del todo a los 30 días.</string>
+    <string name="adjunto_no_existe">No se encuentra el archivo de este adjunto</string>
+    <string name="sin_app_para_abrir">No hay ninguna app para abrir este archivo</string>
+    <string name="sin_app_para_esto">No hay ninguna app para hacer esto</string>
+
+    <!-- Editar -->
+    <string name="nueva_compra">Nueva compra</string>
+    <string name="editar_compra">Editar compra</string>
+    <string name="guardar">Guardar</string>
+    <string name="escribir_o_seleccionar">Escribir o seleccionar</string>
+    <string name="fecha_futura">La fecha es futura. Se guardará igual.</string>
+    <string name="hacer_foto">Hacer foto</string>
+    <string name="anadir_archivo">Añadir archivo</string>
+    <string name="quitar_adjunto">Quitar adjunto</string>
+    <string name="guardando_adjunto">Guardando el archivo…</string>
+    <string name="archivo_repetido">Archivo repetido</string>
+    <string name="repetido_en_esta">«%s» ya está adjunto en esta compra.</string>
+    <string name="repetido_en_otra">«%1$s» ya está adjunto en «%2$s», del %3$s.</string>
+    <string name="adjuntar_igualmente">Adjuntar igualmente</string>
+    <string name="error_leer_archivo">No se ha podido leer el archivo</string>
+    <string name="error_tipo_archivo">Solo se admiten PDF e imágenes</string>
+    <string name="error_archivo_grande">El archivo pasa de 25 MB</string>
+    <string name="error_articulo">Escribe qué compraste</string>
+    <string name="error_tienda">Escribe la tienda</string>
+    <string name="error_importe_vacio">Escribe el importe</string>
+    <string name="error_importe">Importe no válido</string>
+    <string name="error_garantia">Entre 0 y %d</string>
+    <string name="revisa_campos">Revisa los campos marcados en rojo</string>
+    <string name="compra_guardada">Compra guardada</string>
+    <string name="descartar_cambios">¿Descartar los cambios?</string>
+    <string name="descartar_cambios_mensaje">Hay cambios sin guardar en esta compra.</string>
+    <string name="descartar">Descartar</string>
+    <string name="seguir_editando">Seguir editando</string>
+    <plurals name="archivos_descartados">
+        <item quantity="one">%d archivo descartado</item>
+        <item quantity="other">%d archivos descartados</item>
+    </plurals>
+    <plurals name="archivos_recibidos">
+        <item quantity="one">%d archivo recibido</item>
+        <item quantity="other">%d archivos recibidos</item>
+    </plurals>
+    <plurals name="archivos_anadidos">
+        <item quantity="one">Archivo añadido</item>
+        <item quantity="other">%d archivos añadidos</item>
+    </plurals>
+
+    <!-- Ajustes -->
+    <string name="almacenamiento">Almacenamiento</string>
+    <string name="espacio_usado">Espacio usado</string>
+    <string name="espacio_usado_valor">%1$s en adjuntos · %2$s</string>
+    <string name="papelera">Papelera</string>
+    <string name="papelera_texto">Los adjuntos de lo borrado se eliminan del todo a los %d días</string>
+
+    <!-- Acerca de -->
+    <string name="licencia">Licencia</string>
+    <string name="licencia_valor">GPL-3.0</string>
+    <string name="codigo_fuente">Código fuente</string>
+    <string name="codigo_fuente_url" translatable="false">https://github.com/batutamonio/GTickets</string>
+</resources>
