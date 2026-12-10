@@ -6,6 +6,35 @@
         android:name="android.permission.USE_FINGERPRINT"
         tools:node="remove" />
 
+    <!--
+        La librería Fossify no debe hacer nada por su cuenta. Se quita de su manifiesto:
+        - Ver si está instalada su app Thank You. Sin esto, Android no deja a la app ver esa
+          app, así que la librería no puede leer ni copiar sus colores globales.
+        - El permiso para leer y escribir esos colores globales.
+        - El receptor que otras apps pueden avisar para cambiar los colores.
+        - Internet y el estado de la red: la app no se conecta a nada.
+    -->
+    <queries>
+        <package
+            android:name="org.fossify.thankyou"
+            tools:node="remove" />
+        <package
+            android:name="org.fossify.thankyou.debug"
+            tools:node="remove" />
+    </queries>
+
+    <uses-permission
+        android:name="org.fossify.android.permission.WRITE_GLOBAL_SETTINGS"
+        tools:node="remove" />
+
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -101,6 +130,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/rutas_adjuntos" />
         </provider>
+
+        <receiver
+            android:name="org.fossify.commons.receivers.FossifyBroadcastReceiver"
+            tools:node="remove" />
 
         <activity
             android:name="org.fossify.commons.activities.CustomizationActivity"
