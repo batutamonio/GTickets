@@ -40,6 +40,8 @@ object Repositorio {
                 if (operacion != null) {
                     val db = AppDatabase.get(context)
                     db.runInTransaction { operacion(db.dao()) }
+                    // Con la sincronización activa, el cambio se sube un minuto después
+                    Sincronizacion.trasCambio(context)
                 }
             } catch (e: Exception) {
                 bien = false

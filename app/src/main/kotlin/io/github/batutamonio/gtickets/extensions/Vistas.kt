@@ -125,3 +125,16 @@ fun Activity.anadirTexto(contenedor: LinearLayout, texto: String, color: Int = 0
     v.setTextColor(if (color != 0) color else getProperTextColor().adjustAlpha(0.7f))
     contenedor.addView(v)
 }
+
+/** Botón en pastilla del color principal al final de [contenedor]. */
+fun Activity.anadirBoton(contenedor: LinearLayout, texto: String, alPulsar: () -> Unit) {
+    val v = layoutInflater.inflate(R.layout.item_boton, contenedor, false) as TextView
+    v.text = texto
+    botonPildora(v, true)
+    v.setOnClickListener { alPulsar() }
+    // En los formularios el contenedor ya tiene margen: no sumar otro
+    if (contenedor.paddingStart > 0 || ((contenedor.parent as? View)?.paddingStart ?: 0) > 0) {
+        (v.layoutParams as? LinearLayout.LayoutParams)?.marginStart = 0
+    }
+    contenedor.addView(v)
+}

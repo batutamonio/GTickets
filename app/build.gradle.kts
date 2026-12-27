@@ -96,6 +96,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.tesseract)
     implementation(libs.pdfbox)
+    implementation(libs.okhttp)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.bundles.room)

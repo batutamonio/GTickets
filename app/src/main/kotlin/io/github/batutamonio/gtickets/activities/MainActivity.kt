@@ -11,18 +11,24 @@ import io.github.batutamonio.gtickets.R
 import io.github.batutamonio.gtickets.adapters.ViewPagerAdapter
 import io.github.batutamonio.gtickets.databinding.ActivityMainBinding
 import io.github.batutamonio.gtickets.extensions.config
+import io.github.batutamonio.gtickets.extensions.rojoError
 import io.github.batutamonio.gtickets.extensions.verdeClaro
 import io.github.batutamonio.gtickets.helpers.EXTRA_BORRADA
 import io.github.batutamonio.gtickets.helpers.EXTRA_COMPRA
 import io.github.batutamonio.gtickets.helpers.NUM_PESTANAS
 import io.github.batutamonio.gtickets.helpers.CopiaAutomatica
+import io.github.batutamonio.gtickets.helpers.Formato
 import io.github.batutamonio.gtickets.helpers.Papelera
 import io.github.batutamonio.gtickets.helpers.Repositorio
+import io.github.batutamonio.gtickets.helpers.Sincronizacion
 import io.github.batutamonio.gtickets.helpers.TAB_COMPRAS
 import io.github.batutamonio.gtickets.models.Datos
 import io.github.batutamonio.gtickets.models.ahora
 import org.fossify.commons.databinding.BottomTablayoutItemBinding
+import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.appLaunched
+import org.fossify.commons.extensions.beGone
+import org.fossify.commons.extensions.beVisible
 import org.fossify.commons.extensions.getBottomNavigationBackgroundColor
 import org.fossify.commons.extensions.getColoredDrawableWithColor
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -85,10 +91,18 @@ class MainActivity : SimpleActivity() {
         val primario = getProperPrimaryColor()
         adaptador()?.todos()?.forEach { it.setupColors(texto, primario) }
         Repositorio.cargar(this) { pintar(it) }
+        // Sincronización: traer lo de los otros móviles al entrar y repintar si llega algo
+        Sincronizacion.oyentes.add(alSincronizar)
+        Sincronizacion.alAbrir(this)
+    }
+
+    private val alSincronizar: () -> Unit = {
+        runOnUiThread { if (!isFinishing && !isDestroyed) Repositorio.cargar(this) { pintar(it) } }
     }
 
     override fun onPause() {
         super.onPause()
+        Sincronizacion.oyentes.remove(alSincronizar)
         config.ultimaPestana = binding.viewPager.currentItem
     }
 
@@ -112,6 +126,38 @@ class MainActivity : SimpleActivity() {
         datos = nuevos
         if (filtroTienda != null && datos.compras.none { it.tienda.trim() == filtroTienda }) filtroTienda = null
         adaptador()?.todos()?.forEach { it.mostrar(datos) }
+        pintarSync()
+    }
+
+    /** Línea pequeña y gris bajo la barra de arriba con la última sincronización (en rojo si falla). */
+    private fun pintarSync() {
+        val v = binding.mainSync
+        if (!Sincronizacion.activa(this)) {
+            v.beGone()
+            return
+        }
+        v.beVisible()
+        val c = config
+        val falla = c.syncError.isNotEmpty()
+        v.text = when {
+            falla && c.syncUltimaBien > 0 -> getString(R.string.sync_linea_falla, haceCuanto(c.syncUltimaBien))
+            falla -> getString(R.string.sync_linea_falla_nunca)
+            c.syncUltimaBien > 0 -> getString(R.string.sync_linea_bien, haceCuanto(c.syncUltimaBien))
+            else -> getString(R.string.sync_linea_aun_no)
+        }
+        v.setTextColor(if (falla) rojoError else getProperTextColor().adjustAlpha(0.7f))
+        v.setOnClickListener { startActivity(Intent(this, SincronizacionActivity::class.java)) }
+    }
+
+    /** «ahora mismo», «hace 5 min», «hace 3 h» o la fecha. */
+    private fun haceCuanto(milis: Long): String {
+        val minutos = (System.currentTimeMillis() - milis) / 60_000L
+        return when {
+            minutos < 1 -> getString(R.string.ahora_mismo)
+            minutos < 60 -> getString(R.string.hace_min, minutos)
+            minutos < 24 * 60 -> getString(R.string.hace_h, minutos / 60)
+            else -> Formato.momento(milis)
+        }
     }
 
     // ---------- Menú y pestañas ----------

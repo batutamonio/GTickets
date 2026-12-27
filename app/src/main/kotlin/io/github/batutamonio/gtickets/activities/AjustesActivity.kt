@@ -19,6 +19,7 @@ import io.github.batutamonio.gtickets.helpers.FaltaContrasenaException
 import io.github.batutamonio.gtickets.helpers.Formato
 import io.github.batutamonio.gtickets.helpers.Paquete
 import io.github.batutamonio.gtickets.helpers.Repositorio
+import io.github.batutamonio.gtickets.helpers.Sincronizacion
 import io.github.batutamonio.gtickets.models.Datos
 import org.fossify.commons.dialogs.RadioGroupDialog
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -62,6 +63,7 @@ class AjustesActivity : SimpleActivity() {
         binding.ajustesRestaurarHolder.setOnClickListener { lanzar { abrirCopia.launch(arrayOf("*/*")) } }
         binding.ajustesCopiaAutoHolder.setOnClickListener { copiaAutomatica() }
         binding.ajustesCsvHolder.setOnClickListener { exportarCsv() }
+        binding.ajustesSyncHolder.setOnClickListener { startActivity(Intent(this, SincronizacionActivity::class.java)) }
         binding.ajustesRestaurar.text = getString(R.string.restaurar_explicacion_corta)
         binding.ajustesPapelera.text = getString(R.string.papelera_texto, DIAS_PAPELERA)
     }
@@ -70,10 +72,16 @@ class AjustesActivity : SimpleActivity() {
         super.onResume()
         setupTopAppBar(binding.ajustesAppbar, NavigationIcon.Arrow)
         updateTextColors(binding.ajustesScroll)
-        arrayOf(binding.ajustesSeccionColores, binding.ajustesSeccionCopias, binding.ajustesSeccionAlmacenamiento).forEach {
+        arrayOf(binding.ajustesSeccionColores, binding.ajustesSeccionCopias, binding.ajustesSeccionSync, binding.ajustesSeccionAlmacenamiento).forEach {
             it.setTextColor(getProperPrimaryColor())
         }
         pintarCopias()
+        binding.ajustesSync.text = when {
+            !Sincronizacion.activa(this) -> getString(R.string.desactivada)
+            config.syncError.isNotEmpty() -> getString(R.string.sync_estado_error_corto, config.syncError)
+            config.syncUltimaBien > 0 -> getString(R.string.sync_estado_corto, Formato.momento(config.syncUltimaBien))
+            else -> getString(R.string.sync_activa_corto)
+        }
         Repositorio.cargar(this) { d ->
             datos = d
             binding.ajustesCsv.text = resources.getQuantityString(R.plurals.n_compras, d.compras.size, d.compras.size)
@@ -210,12 +218,15 @@ class AjustesActivity : SimpleActivity() {
             resources.getQuantityString(R.plurals.n_compras, p.datos.compras.size, p.datos.compras.size),
             p.datos.adjuntos.size,
             resources.getQuantityString(R.plurals.n_compras, datos.compras.size, datos.compras.size)
-        )
+        ) + if (Sincronizacion.activa(this)) "\n\n" + getString(R.string.restaurar_con_sync) else ""
         preguntar(getString(R.string.restaurar_copia), mensaje, R.string.reemplazar_todo, org.fossify.commons.R.string.cancel, { p.limpiar() }) {
             val dialogo = espera(getString(R.string.restaurando))
             ensureBackgroundThread {
                 val error = try {
                     Copias.restaurar(this, p)
+                    Repositorio.cargarSync(this)
+                    // Con la sincronización activa, los demás móviles pasan a tener lo de la copia
+                    Sincronizacion.trasRestaurar(this)
                     null
                 } catch (e: CopiaException) {
                     e.mensaje

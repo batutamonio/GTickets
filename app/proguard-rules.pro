@@ -15,3 +15,9 @@
 -keep class com.tom_roush.** { *; }
 -dontwarn com.gemalto.jp2.**
 -dontwarn com.tom_roush.**
+
+# OkHttp (sincronización WebDAV): clases opcionales de otras plataformas que no están en Android
+-dontwarn okhttp3.internal.platform.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**

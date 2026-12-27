@@ -21,13 +21,30 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
+            <!-- Última sincronización (solo con la sincronización activa) -->
+            <TextView
+                android:id="@+id/main_sync"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:ellipsize="end"
+                android:paddingStart="@dimen/activity_margin"
+                android:paddingTop="2dp"
+                android:paddingEnd="@dimen/activity_margin"
+                android:paddingBottom="4dp"
+                android:singleLine="true"
+                android:textSize="@dimen/smaller_text_size"
+                android:visibility="gone"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <org.fossify.commons.views.MyViewPager
                 android:id="@+id/view_pager"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 app:layout_constraintBottom_toTopOf="@+id/main_tabs_holder"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:layout_constraintTop_toBottomOf="@+id/main_sync" />
 
             <com.google.android.material.tabs.TabLayout
                 android:id="@+id/main_tabs_holder"

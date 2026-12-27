@@ -30,12 +30,15 @@ class FaltaContrasenaException : Exception()
 
 /** Datos de una copia de GTickets (manifiesto.json). */
 data class Manifiesto(
+    val tipo: String,
     val formato: Int,
     val bd: Int,
     val creado: Long,
     val app: String,
     val compras: Int,
-    val adjuntos: Int
+    val adjuntos: Int,
+    /** Datos de la sincronización (generación, móvil); vacío en las copias. */
+    val extra: JSONObject = JSONObject()
 )
 
 /** Copia ya abierta en una carpeta temporal. Llamar a [limpiar] al terminar. */
@@ -48,11 +51,15 @@ class Paquete(val manifiesto: Manifiesto, val datos: Datos, val carpeta: File) {
 /**
  * Copias de seguridad completas, como en GSalud. El archivo es un zip (cifrado si se pone
  * contraseña) con manifiesto.json, datos.db (una base de datos de Room con las mismas tablas)
- * y la carpeta adjuntos/. Solo lleva lo que no está borrado. Al abrir una copia de una versión
+ * y la carpeta adjuntos/. La copia solo lleva lo que no está borrado; el archivo de cada móvil
+ * en la sincronización lleva también lo borrado y no lleva adjuntos. Al abrir una copia de una versión
  * anterior, Room le aplica las migraciones; una de una versión más nueva se rechaza.
  */
 object Copias {
     const val FORMATO = 1
+    const val TIPO_COPIA = "copia"
+    /** Archivo de datos de un móvil en el servidor de sincronización (sin adjuntos). */
+    const val TIPO_SYNC = "sincronizacion"
     const val EXTENSION = ".gtickets"
     const val MIME = "application/octet-stream"
 
@@ -62,6 +69,9 @@ object Copias {
 
     /** Lo que va en la copia: las compras y adjuntos sin borrar. Llamar fuera del hilo principal. */
     fun leer(dao: DatosDao) = Datos(dao.compras(), dao.adjuntos())
+
+    /** Todo lo guardado, también lo borrado (para la sincronización). Llamar fuera del hilo principal. */
+    fun leerTodo(dao: DatosDao) = Datos(dao.todasCompras(), dao.todosAdjuntos())
 
     /** Lo que ocupará más o menos el archivo (los adjuntos pesan casi todo). */
     fun tamanoEstimado(context: Context, d: Datos): Long =
@@ -80,10 +90,14 @@ object Copias {
     // ---------- Escribir ----------
 
     /**
-     * Escribe en [salida] la copia de [d] con sus adjuntos; con [contrasena], cifrada.
+     * Escribe en [salida] un archivo con [d] y sus adjuntos (si [conAdjuntos]). Con [contrasena]
+     * va cifrado ([sal]: la fija de la sincronización). [extra] va en el manifiesto.
      * Cierra [salida]. Llamar fuera del hilo principal.
      */
-    fun escribir(context: Context, salida: OutputStream, d: Datos, contrasena: String?) {
+    fun escribir(
+        context: Context, salida: OutputStream, d: Datos, contrasena: String?,
+        tipo: String = TIPO_COPIA, conAdjuntos: Boolean = true, sal: ByteArray? = null, extra: JSONObject? = null
+    ) {
         val temporal = File(context.cacheDir, "copia-" + nuevoUuid()).apply { mkdirs() }
         try {
             val bd = File(temporal, BD)
@@ -96,14 +110,18 @@ object Copias {
             } finally {
                 db.close()
             }
+            val vivas = d.compras.filter { !it.borrado }.map { it.uuid }.toSet()
+            val adjuntosVivos = d.adjuntos.filter { !it.borrado && it.compraUuid in vivas }
             val manifiesto = JSONObject()
+                .put("tipo", tipo)
                 .put("formato", FORMATO)
                 .put("bd", AppDatabase.VERSION)
                 .put("creado", ahora())
                 .put("app", versionApp(context))
-                .put("compras", d.compras.size)
-                .put("adjuntos", d.adjuntos.size)
-            val destino: OutputStream = if (contrasena.isNullOrEmpty()) salida else Cifrado.Salida(salida, contrasena)
+                .put("compras", vivas.size)
+                .put("adjuntos", if (conAdjuntos) adjuntosVivos.size else 0)
+            if (extra != null) manifiesto.put("extra", extra)
+            val destino: OutputStream = if (contrasena.isNullOrEmpty()) salida else Cifrado.Salida(salida, contrasena, sal)
             ZipOutputStream(BufferedOutputStream(destino, 64 * 1024)).use { zip ->
                 zip.putNextEntry(ZipEntry(MANIFIESTO))
                 zip.write(manifiesto.toString(2).toByteArray(Charsets.UTF_8))
@@ -111,7 +129,7 @@ object Copias {
                 zip.putNextEntry(ZipEntry(BD))
                 bd.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
-                for (a in d.adjuntos) {
+                for (a in if (conAdjuntos) adjuntosVivos else emptyList()) {
                     val archivo = Archivos.archivo(context, a)
                     if (!archivo.exists()) continue
                     zip.putNextEntry(ZipEntry(ADJUNTOS + a.archivo))
@@ -161,9 +179,9 @@ object Copias {
 
     /**
      * Abre una copia en una carpeta temporal y lee sus datos. Comprueba que esté entera, que sea
-     * de GTickets y que no sea de una versión más nueva. Llamar fuera del hilo principal.
+     * de GTickets, del [tipo] pedido y que no sea de una versión más nueva. Llamar fuera del hilo principal.
      */
-    fun abrir(context: Context, uri: Uri, contrasena: String?): Paquete {
+    fun abrir(context: Context, uri: Uri, contrasena: String?, tipo: String = TIPO_COPIA): Paquete {
         val carpeta = File(context.cacheDir, "abierto-" + nuevoUuid()).apply { mkdirs() }
         try {
             File(carpeta, "adjuntos").mkdirs()
@@ -192,9 +210,10 @@ object Copias {
             if (!hayManifiesto || !hayBd) throw CopiaException(R.string.error_no_es_copia)
             val manifiesto = leerManifiesto(File(carpeta, MANIFIESTO).readText())
             if (manifiesto.formato > FORMATO || manifiesto.bd > AppDatabase.VERSION) throw CopiaException(R.string.error_copia_mas_nueva)
+            if (manifiesto.tipo != tipo) throw CopiaException(R.string.error_no_es_copia)
             val db = AppDatabase.abrirArchivo(context, File(carpeta, BD))
             val datos = try {
-                leer(db.dao())
+                leerTodo(db.dao())
             } finally {
                 db.close()
             }
@@ -214,12 +233,14 @@ object Copias {
     private fun leerManifiesto(texto: String): Manifiesto = try {
         val j = JSONObject(texto)
         Manifiesto(
+            tipo = j.optString("tipo", TIPO_COPIA),
             formato = j.getInt("formato"),
             bd = j.getInt("bd"),
             creado = j.optLong("creado"),
             app = j.optString("app"),
             compras = j.optInt("compras"),
-            adjuntos = j.optInt("adjuntos")
+            adjuntos = j.optInt("adjuntos"),
+            extra = j.optJSONObject("extra") ?: JSONObject()
         )
     } catch (e: Exception) {
         throw CopiaException(R.string.error_no_es_copia)

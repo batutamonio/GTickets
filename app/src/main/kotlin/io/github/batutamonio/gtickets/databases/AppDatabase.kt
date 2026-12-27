@@ -53,6 +53,14 @@ interface DatosDao {
 
     // ---------- Copias de seguridad ----------
 
+    /** Todas las compras, también las borradas (las necesita la sincronización). */
+    @Query("SELECT * FROM compras")
+    fun todasCompras(): List<Compra>
+
+    /** Todos los adjuntos, también los borrados. */
+    @Query("SELECT * FROM adjuntos")
+    fun todosAdjuntos(): List<Adjunto>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun ponerCompras(lista: List<Compra>)
 

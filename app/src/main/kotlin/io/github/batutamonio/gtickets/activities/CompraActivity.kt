@@ -23,6 +23,7 @@ import io.github.batutamonio.gtickets.helpers.EXTRA_BORRADA
 import io.github.batutamonio.gtickets.helpers.EXTRA_COMPRA
 import io.github.batutamonio.gtickets.helpers.Formato
 import io.github.batutamonio.gtickets.helpers.Repositorio
+import io.github.batutamonio.gtickets.helpers.Sincronizacion
 import io.github.batutamonio.gtickets.models.Adjunto
 import io.github.batutamonio.gtickets.models.Compra
 import io.github.batutamonio.gtickets.models.Datos
@@ -71,6 +72,22 @@ class CompraActivity : SimpleActivity() {
             datos = it
             pintar()
         }
+        Sincronizacion.oyentes.add(alSincronizar)
+    }
+
+    /** Si la sincronización trae cambios o adjuntos que faltaban, se repinta. */
+    private val alSincronizar: () -> Unit = {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) Repositorio.cargar(this) {
+                datos = it
+                pintar()
+            }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Sincronizacion.oyentes.remove(alSincronizar)
     }
 
     private fun pintar() {
@@ -151,13 +168,17 @@ class CompraActivity : SimpleActivity() {
             anadirTexto(h, getString(R.string.sin_adjuntos))
             return
         }
+        val sync = Sincronizacion.activa(this)
         lista.forEach { a ->
+            // Con la sincronización, un adjunto añadido en otro móvil puede no haber llegado aún
+            val sinBajar = sync && !Archivos.archivo(this, a).exists()
             anadirFila(
                 h,
                 Fila(
                     id = a.uuid,
                     titulo = a.nombre,
-                    subtitulo = getString(if (a.esPdf) R.string.pdf else R.string.foto) + " · " + Archivos.tamanoTexto(a.tamano),
+                    subtitulo = if (sinBajar) getString(R.string.sin_bajar) else
+                        getString(if (a.esPdf) R.string.pdf else R.string.foto) + " · " + Archivos.tamanoTexto(a.tamano),
                     avatarIcono = if (a.esPdf) R.drawable.ic_documento_vector else R.drawable.ic_imagen_vector
                 )
             ) { abrirAdjunto(a) }
@@ -167,7 +188,7 @@ class CompraActivity : SimpleActivity() {
     private fun abrirAdjunto(a: Adjunto) {
         val archivo = Archivos.archivo(this, a)
         if (!archivo.exists()) {
-            toast(R.string.adjunto_no_existe)
+            toast(if (Sincronizacion.activa(this)) R.string.adjunto_sin_bajar else R.string.adjunto_no_existe)
             return
         }
         val intent = Intent(Intent.ACTION_VIEW).apply {

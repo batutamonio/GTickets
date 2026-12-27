@@ -79,6 +79,17 @@ open class SimpleActivity : BaseSimpleActivity() {
             .apply { setupDialogStuff(vista.root, this, titleText = titulo) }
     }
 
+    /** Pregunta con dos opciones y Cancelar. */
+    fun dosOpciones(titulo: String, mensaje: String, primera: Int, segunda: Int, alPrimera: () -> Unit, alSegunda: () -> Unit) {
+        val vista = DialogMensajeBinding.inflate(layoutInflater)
+        vista.mensajeTexto.text = mensaje
+        getAlertDialogBuilder()
+            .setPositiveButton(primera) { _, _ -> alPrimera() }
+            .setNeutralButton(segunda) { _, _ -> alSegunda() }
+            .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+            .apply { setupDialogStuff(vista.root, this, titleText = titulo) }
+    }
+
     /** Diálogo de espera sin botones (o con Cancelar si se da [alCancelar]). Cerrarlo al terminar. */
     fun espera(texto: String, alCancelar: (() -> Unit)? = null): AlertDialog? {
         val vista = DialogMensajeBinding.inflate(layoutInflater)
@@ -97,7 +108,9 @@ open class SimpleActivity : BaseSimpleActivity() {
      * cifrar, al menos [minimo] letras); si no, para abrir un archivo cifrado.
      * [callback] recibe la contraseña (null = sin contraseña).
      */
-    fun pedirContrasena(titulo: Int, explicacion: String, nueva: Boolean, minimo: Int = 6, callback: (String?) -> Unit) {
+    fun pedirContrasena(
+        titulo: Int, explicacion: String, nueva: Boolean, minimo: Int = 6, obligatoria: Boolean = false, callback: (String?) -> Unit
+    ) {
         val vista = DialogContrasenaBinding.inflate(layoutInflater)
         vista.contrasenaExplicacion.text = explicacion
         if (!nueva) vista.contrasenaRepetirCampo.beGone()
@@ -110,7 +123,7 @@ open class SimpleActivity : BaseSimpleActivity() {
                     d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val c = vista.contrasena.value
                         when {
-                            !nueva && c.isEmpty() -> toast(R.string.error_falta_contrasena)
+                            (!nueva || obligatoria) && c.isEmpty() -> toast(R.string.error_falta_contrasena)
                             nueva && c != vista.contrasenaRepetir.value -> toast(R.string.error_contrasenas_distintas)
                             nueva && c.isNotEmpty() && c.length < minimo -> toast(getString(R.string.error_contrasena_minimo, minimo))
                             else -> {
