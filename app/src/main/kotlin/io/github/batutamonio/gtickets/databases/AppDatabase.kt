@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -49,6 +50,20 @@ interface DatosDao {
     /** Todos los archivos que siguen en uso o en la papelera (para no borrarlos al limpiar huérfanos). */
     @Query("SELECT archivo FROM adjuntos")
     fun todosLosArchivos(): List<String>
+
+    // ---------- Copias de seguridad ----------
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun ponerCompras(lista: List<Compra>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun ponerAdjuntos(lista: List<Adjunto>)
+
+    @Query("DELETE FROM adjuntos")
+    fun vaciarAdjuntos()
+
+    @Query("DELETE FROM compras")
+    fun vaciarCompras()
 }
 
 /**
@@ -61,7 +76,20 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): DatosDao
 
     companion object {
+        /** Versión actual de las tablas (la misma que en @Database): una copia con una versión mayor es de una app más nueva. */
+        const val VERSION = 1
+
         private val MIGRACIONES = arrayOf<Migration>()
+
+        /**
+         * Abre una base de datos suelta (la de una copia), aplicándole las migraciones si es de
+         * una versión anterior. En un solo archivo, sin -wal, para poder copiarlo. Cerrarla al terminar.
+         */
+        fun abrirArchivo(context: Context, archivo: java.io.File): AppDatabase =
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, archivo.absolutePath)
+                .addMigrations(*MIGRACIONES)
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                .build()
 
         @Volatile
         private var instancia: AppDatabase? = null

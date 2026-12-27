@@ -59,6 +59,12 @@ object Formato {
     fun fecha(dia: LocalDate) =
         "${dia.dayOfMonth.toString().padStart(2, '0')}/${dia.monthValue.toString().padStart(2, '0')}/${dia.year}"
 
+    /** «27/12/2026 10:40» */
+    fun momento(milis: Long): String {
+        val m = java.time.LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(milis), java.time.ZoneId.systemDefault())
+        return fecha(m.toLocalDate()) + " " + "%02d:%02d".format(m.hour, m.minute)
+    }
+
     /** Texto sin tildes y en minúsculas, para buscar y comparar tiendas. */
     fun normalizar(texto: String): String =
         Normalizer.normalize(texto, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase(ES).trim()

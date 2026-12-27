@@ -15,6 +15,10 @@ const val EXTRA_BORRADA = "borrada"
 // Ajustes guardados
 const val ULTIMA_PESTANA = "ultima_pestana"
 const val TEMA_INICIAL = "tema_inicial"
+const val ULTIMA_COPIA_MANUAL = "ultima_copia_manual"
+const val COPIA_AUTO_CARPETA = "copia_auto_carpeta"
+const val ULTIMA_COPIA_AUTO = "ultima_copia_auto"
+const val COPIA_AUTO_ERROR = "copia_auto_error"
 
 /** Garantía por defecto: la legal en España para compras desde 2022. */
 const val GARANTIA_POR_DEFECTO = 36

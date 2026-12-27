@@ -15,6 +15,7 @@ import io.github.batutamonio.gtickets.extensions.verdeClaro
 import io.github.batutamonio.gtickets.helpers.EXTRA_BORRADA
 import io.github.batutamonio.gtickets.helpers.EXTRA_COMPRA
 import io.github.batutamonio.gtickets.helpers.NUM_PESTANAS
+import io.github.batutamonio.gtickets.helpers.CopiaAutomatica
 import io.github.batutamonio.gtickets.helpers.Papelera
 import io.github.batutamonio.gtickets.helpers.Repositorio
 import io.github.batutamonio.gtickets.helpers.TAB_COMPRAS
@@ -70,6 +71,9 @@ class MainActivity : SimpleActivity() {
         binding.viewPager.currentItem = config.ultimaPestana.coerceIn(0, NUM_PESTANAS - 1)
         // Archivos de lo borrado hace más de 30 días y restos de compras sin guardar
         Papelera.limpiar(this)
+        // Copia automática semanal: se programa (por si se reinstaló) y se hace si ya toca
+        CopiaAutomatica.programar(this)
+        CopiaAutomatica.siToca(this)
     }
 
     override fun onResume() {

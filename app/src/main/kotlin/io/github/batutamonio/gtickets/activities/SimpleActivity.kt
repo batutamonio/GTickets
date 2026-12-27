@@ -1,14 +1,20 @@
 package io.github.batutamonio.gtickets.activities
 
 import android.content.Intent
+import androidx.appcompat.app.AlertDialog
 import com.google.android.material.datepicker.MaterialDatePicker
 import io.github.batutamonio.gtickets.R
+import io.github.batutamonio.gtickets.databinding.DialogContrasenaBinding
 import io.github.batutamonio.gtickets.databinding.DialogMensajeBinding
 import io.github.batutamonio.gtickets.helpers.REPOSITORY_NAME
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.activities.CustomizationActivity
+import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.setupDialogStuff
+import org.fossify.commons.extensions.showKeyboard
+import org.fossify.commons.extensions.toast
+import org.fossify.commons.extensions.value
 import org.fossify.commons.helpers.APP_ICON_IDS
 import org.fossify.commons.helpers.APP_LAUNCHER_NAME
 import java.time.Instant
@@ -71,5 +77,49 @@ open class SimpleActivity : BaseSimpleActivity() {
             .setPositiveButton(org.fossify.commons.R.string.ok, null)
             .setOnDismissListener { despues() }
             .apply { setupDialogStuff(vista.root, this, titleText = titulo) }
+    }
+
+    /** Diálogo de espera sin botones (o con Cancelar si se da [alCancelar]). Cerrarlo al terminar. */
+    fun espera(texto: String, alCancelar: (() -> Unit)? = null): AlertDialog? {
+        val vista = DialogMensajeBinding.inflate(layoutInflater)
+        vista.mensajeTexto.text = texto
+        var dialogo: AlertDialog? = null
+        val builder = getAlertDialogBuilder().setCancelable(false)
+        if (alCancelar != null) builder.setNegativeButton(org.fossify.commons.R.string.cancel) { _, _ -> alCancelar() }
+        builder.apply {
+            setupDialogStuff(vista.root, this, titleText = "", cancelOnTouchOutside = false) { dialogo = it }
+        }
+        return dialogo
+    }
+
+    /**
+     * Pide una contraseña. [nueva]: para cifrar (opcional, se escribe dos veces; vacía = sin
+     * cifrar, al menos [minimo] letras); si no, para abrir un archivo cifrado.
+     * [callback] recibe la contraseña (null = sin contraseña).
+     */
+    fun pedirContrasena(titulo: Int, explicacion: String, nueva: Boolean, minimo: Int = 6, callback: (String?) -> Unit) {
+        val vista = DialogContrasenaBinding.inflate(layoutInflater)
+        vista.contrasenaExplicacion.text = explicacion
+        if (!nueva) vista.contrasenaRepetirCampo.beGone()
+        getAlertDialogBuilder()
+            .setPositiveButton(org.fossify.commons.R.string.ok, null)
+            .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+            .apply {
+                setupDialogStuff(vista.root, this, titulo) { d ->
+                    d.showKeyboard(vista.contrasena)
+                    d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val c = vista.contrasena.value
+                        when {
+                            !nueva && c.isEmpty() -> toast(R.string.error_falta_contrasena)
+                            nueva && c != vista.contrasenaRepetir.value -> toast(R.string.error_contrasenas_distintas)
+                            nueva && c.isNotEmpty() && c.length < minimo -> toast(getString(R.string.error_contrasena_minimo, minimo))
+                            else -> {
+                                d.dismiss()
+                                callback(c.ifEmpty { null })
+                            }
+                        }
+                    }
+                }
+            }
     }
 }

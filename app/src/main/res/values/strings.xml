@@ -144,6 +144,64 @@
     <string name="papelera">Papelera</string>
     <string name="papelera_texto">Los adjuntos de lo borrado se eliminan del todo a los %d días</string>
 
+    <!-- Copias de seguridad -->
+    <string name="copias_seguridad">Copias de seguridad</string>
+    <string name="hacer_copia">Hacer copia</string>
+    <string name="ultima_copia">Última copia: %s</string>
+    <string name="copia_nunca">Guarda las compras y sus adjuntos en un archivo</string>
+    <string name="copia_explicacion">La copia lleva %1$s y %2$d adjuntos. Ocupará unos %3$s.</string>
+    <string name="contrasena_explicacion">Puedes ponerle contraseña para cifrarla. Si la olvidas, la copia no se podrá abrir. Déjala vacía para guardarla sin cifrar.</string>
+    <string name="contrasena">Contraseña</string>
+    <string name="repetir_contrasena">Repetir contraseña</string>
+    <string name="error_falta_contrasena">Escribe la contraseña</string>
+    <string name="error_contrasenas_distintas">Las contraseñas no coinciden</string>
+    <string name="error_contrasena_minimo">La contraseña debe tener al menos %d caracteres</string>
+    <string name="guardando_copia">Guardando la copia…</string>
+    <string name="copia_guardada">Copia guardada y comprobada</string>
+    <string name="copia_guardada_cifrada">Copia cifrada guardada y comprobada</string>
+    <string name="error_titulo_copia">No se ha guardado la copia</string>
+    <string name="error_guardar_copia">No se ha podido escribir o comprobar la copia, así que se ha borrado. Mira si queda espacio libre y vuelve a intentarlo.</string>
+    <string name="restaurar_copia">Restaurar copia</string>
+    <string name="restaurar_explicacion_corta">Sustituye todo lo de este móvil por lo de una copia</string>
+    <string name="leyendo_copia">Leyendo la copia…</string>
+    <string name="archivo_cifrado">Esta copia está cifrada. Escribe su contraseña.</string>
+    <string name="error_titulo_abrir">No se puede restaurar</string>
+    <string name="error_contrasena">Contraseña incorrecta</string>
+    <string name="error_no_es_copia">Este archivo no es una copia de GTickets</string>
+    <string name="error_copia_mas_nueva">Esta copia es de una versión más nueva de GTickets. Actualiza la app para restaurarla.</string>
+    <string name="error_archivo_danado">La copia está dañada o incompleta</string>
+    <string name="error_sin_espacio">No queda espacio suficiente en el móvil</string>
+    <string name="error_restaurar">No se ha podido restaurar. Tus datos siguen como estaban.</string>
+    <string name="restaurar_mensaje">Copia del %1$s, con %2$s y %3$d adjuntos.\n\nSe borrará todo lo que hay ahora en este móvil (%4$s) y se sustituirá por lo de la copia. No se puede deshacer.</string>
+    <string name="reemplazar_todo">Reemplazar todo</string>
+    <string name="restaurando">Restaurando…</string>
+    <string name="copia_restaurada">Copia restaurada</string>
+    <string name="copia_automatica">Copia automática semanal</string>
+    <string name="desactivada">Desactivada</string>
+    <string name="copia_auto_explicacion">Cada semana se guarda una copia, sin contraseña, en la carpeta que elijas. Solo se conserva la última: la anterior se borra cuando la nueva está guardada y comprobada.\n\nSi una copia falla, te avisará con una notificación si las permites.</string>
+    <string name="elegir_carpeta">Elegir carpeta</string>
+    <string name="hacer_ahora">Hacer una copia ahora</string>
+    <string name="cambiar_carpeta">Cambiar de carpeta</string>
+    <string name="desactivar">Desactivar</string>
+    <string name="copia_auto_desactivada">Copia automática desactivada</string>
+    <string name="copia_auto_estado">En %1$s · última: %2$s</string>
+    <string name="copia_auto_estado_sin">En %s · aún sin copias</string>
+    <string name="copia_auto_fallo_corto">En %s · la última copia falló</string>
+    <string name="error_carpeta_copia">No se puede escribir en la carpeta elegida</string>
+    <string name="error_copia_automatica">No se ha podido guardar la copia automática. La anterior se conserva.</string>
+    <string name="copia_auto_carpeta_perdida">La carpeta de la copia automática ya no existe o no hay permiso para usarla, así que se ha desactivado. Elige otra en Ajustes.</string>
+    <string name="copia_automatica_fallo">Ha fallado la copia de GTickets</string>
+    <string name="canal_copias">Copias de seguridad</string>
+
+    <!-- CSV -->
+    <string name="exportar_csv">Exportar a CSV</string>
+    <string name="csv_sin_compras">No hay compras que exportar</string>
+    <string name="error_guardar_csv">No se ha podido guardar el archivo CSV</string>
+    <plurals name="csv_exportadas">
+        <item quantity="one">%d compra exportada</item>
+        <item quantity="other">%d compras exportadas</item>
+    </plurals>
+
     <!-- Acerca de -->
     <string name="licencia">Licencia</string>
     <string name="licencia_valor">GPL-3.0</string>
